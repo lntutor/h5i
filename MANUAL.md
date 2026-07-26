@@ -814,6 +814,7 @@ Show line-level authorship with AI provenance. Canonical form of the legacy `h5i
 | Option | Description |
 |--------|-------------|
 | `--show-prompt` | Annotate each commit boundary with the human prompt that triggered it |
+| `--json` | Emit one JSON provenance record per line; includes prompts without display formatting |
 
 **Example**
 

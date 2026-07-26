@@ -882,8 +882,12 @@ enum Commands {
         /// Annotate each commit boundary with the human prompt that triggered it.
         /// The prompt is printed once per unique commit, immediately after the
         /// last line belonging to that commit.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "json")]
         show_prompt: bool,
+
+        /// Emit line provenance records as JSON.
+        #[arg(long, conflicts_with = "show_prompt")]
+        json: bool,
     },
 
     /// Resolve branch conflicts using CRDT-based semantic merging
@@ -3641,7 +3645,7 @@ fn main() -> anyhow::Result<()> {
             ancestry,
         } => cli::log::run(limit, json, ancestry)?,
 
-        Commands::Blame { file, show_prompt } => cli::blame::run(file, show_prompt)?,
+        Commands::Blame { file, show_prompt, json } => cli::blame::run(file, show_prompt, json)?,
 
         Commands::Notes { action } => cli::notes::run(action)?,
 

@@ -1,11 +1,15 @@
 //! `h5i blame` — CLI handler (migrated from main.rs).
 use crate::*;
 
-pub fn run(file: PathBuf, show_prompt: bool) -> anyhow::Result<()> {
+pub fn run(file: PathBuf, show_prompt: bool, json: bool) -> anyhow::Result<()> {
     {
             let repo = H5iRepository::open(".")?;
 
             let results = repo.blame(&file)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&results)?);
+                return Ok(());
+            }
             println!(
                 "{}",
                 style(format!(

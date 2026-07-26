@@ -1208,6 +1208,24 @@ fn blame_line_mode() {
     );
 }
 
+#[test]
+fn recall_blame_json_emits_line_records() {
+    let repo = Repo::new();
+    repo.h5i_ok(&["init"]);
+    repo.make_commit("src.rs", "fn foo() {}\n", "add function");
+
+    let out = repo.h5i_ok(&["recall", "blame", "src.rs", "--json"]);
+    let records: serde_json::Value =
+        serde_json::from_slice(&out.stdout).expect("recall blame --json must emit valid JSON");
+    let records = records.as_array().expect("JSON blame must be an array");
+
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["line_number"], 1);
+    assert_eq!(records[0]["line_content"], "fn foo() {}");
+    assert!(records[0]["commit_id"].is_string());
+    assert!(records[0]["agent_info"].is_string());
+}
+
 // ─── memory snapshot ─────────────────────────────────────────────────────────
 
 #[test]
