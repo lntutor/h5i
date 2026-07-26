@@ -483,6 +483,19 @@ fn search_finds_findings_by_text_path_and_metadata() {
     assert!(q.contains("assert 0 == 100"), "shows the finding:\n{q}");
     assert!(q.contains("tests/t.py"), "shows the location:\n{q}");
 
+    let json = stdout(&h5i_path(&a, &["recall", "search", "100", "--json"]));
+    let hits: serde_json::Value = serde_json::from_str(&json).expect("valid search JSON");
+    assert_eq!(hits.as_array().map(Vec::len), Some(1));
+    assert_eq!(hits[0]["tool"], "pytest");
+    assert_eq!(hits[0]["status"], "failed");
+    assert_eq!(hits[0]["findings"][0]["message"], "assert 0 == 100");
+
+    let empty = stdout(&h5i_path(
+        &a,
+        &["recall", "search", "zzz-not-a-real-token", "--json"],
+    ));
+    assert_eq!(empty.trim(), "[]", "zero JSON matches: {empty}");
+
     // Query on the test id; --path on the location (suffix match).
     assert!(stdout(&h5i_path(&a, &["recall", "search", "pay"])).contains("1 capture matched"));
     assert!(stdout(&h5i_path(&a, &["objects", "search", "--path", "t.py"])).contains("1 capture matched"));

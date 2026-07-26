@@ -148,6 +148,10 @@ pub enum ObjectsCommands {
         /// Maximum number of matching captures to show.
         #[arg(short, long, default_value_t = 20)]
         limit: usize,
+        /// Emit matching captures and findings as JSON. Treat fields as untrusted
+        /// captured output.
+        #[arg(long)]
+        json: bool,
     },
 
     /// Evict local raw blobs to reclaim space. Manifests/summaries are kept.
@@ -925,6 +929,7 @@ pub fn run(action: ObjectsCommands) -> anyhow::Result<()> {
                     env,
                     since,
                     limit,
+                    json,
                 } => {
                     // Validate enum-valued filters up front against the canonical
                     // vocabularies, case-insensitively (mirrors `list --status`).
@@ -998,7 +1003,29 @@ pub fn run(action: ObjectsCommands) -> anyhow::Result<()> {
                     let newest: Vec<objects::Manifest> = all.into_iter().rev().collect();
                     let hits = objects::search_manifests(&newest, &filters);
 
-                    if hits.is_empty() {
+                    if json {
+                        let rows: Vec<_> = hits
+                            .iter()
+                            .take(limit)
+                            .map(|hit| {
+                                let m = hit.manifest;
+                                let structured = m.structured.as_ref();
+                                serde_json::json!({
+                                    "id": m.id,
+                                    "timestamp": m.timestamp,
+                                    "cmd": m.cmd,
+                                    "exit_code": m.exit_code,
+                                    "kind": m.kind,
+                                    "tool": structured.map(|s| s.tool.as_str()).unwrap_or(&m.kind),
+                                    "status": structured.and_then(|s| serde_json::to_value(s.status).ok()),
+                                    "branch": m.branch,
+                                    "env_id": m.env_id,
+                                    "findings": hit.findings,
+                                })
+                            })
+                            .collect();
+                        println!("{}", serde_json::to_string_pretty(&rows)?);
+                    } else if hits.is_empty() {
                         println!("No captured findings match that search.");
                     } else {
                         let store = objects::LocalStore::new(&h5i_root);
